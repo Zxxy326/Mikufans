@@ -32,6 +32,41 @@ Mikufans 是基于 [newBV](https://github.com/Frost819/newBV) 定制的 [哔哩�
 - **从调试版或其他签名的版本升级时，必须先卸载旧版再安装**，否则会报 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`（签名不一致）。
 - 切换正式签名后首次安装为全新安装，原有登录状态会被清空，需要重新扫码登录。
 
+### 装机并优化启动速度（交给 AI 执行）
+
+新装 APK 默认以 `verify` 编译，内置的 Baseline Profile 不会生效，冷启动会慢约 44%（MiTV 实测 ~928ms vs ~518ms）。下面这段指令可**整段复制给 AI 直接执行**，完成"装包 → 激活 profile → 校验 → 冷启动取样"全流程。
+
+```text
+请帮我在 Android TV 上装机并优化启动速度，严格按以下步骤执行：
+
+【背景】项目根目录 D:/workbuddy/bilibili；已有脚本 tools/install-perf.sh 完成
+装包 + 激活 Baseline Profile + speed-profile 重编译 + 冷启动取样，幂等可重跑。
+包名 PKG=com.frost819.biliroom，Activity=dev.frost819.newbv.app.MainActivity。
+注意电视 ADB 的 IP 会因 DHCP 变化（历史在 192.168.31.33 / .34 之间跳），
+不要写死 IP，先探测再连。
+
+【步骤】
+1. 定位设备：扫描 192.168.31.0/24 网段的 5555 端口找到电视 IP，
+   然后 adb connect <IP>:5555，并用 adb devices 确认已连接。
+2. 确认 APK：使用最新的 release APK（默认取
+   newBV/app/build/outputs/apk/release/ 下最新的 .apk）；
+   若需要指定，作为第二个参数传给脚本。
+3. 执行优化脚本：
+     bash tools/install-perf.sh <IP>:5555 [可选APK路径]
+   脚本会依次：安装 → force-stop → 广播
+   androidx.profileinstaller.action.INSTALL_PROFILE →
+   cmd package compile -m speed-profile -f → 校验 status → 3 次冷启动取样。
+4. 校验成功标准：dumpsys package 输出必须是 status=speed-profile；
+   冷启动 TotalTime 应在 ~500-560ms。若仍是 ~900ms+ 或 status 不对，
+   静置约 60 秒后重跑脚本一次（新装包后系统会忙一阵，dexopt/扫描会让
+   立即取样失真）。
+5. 如脚本报找不到 adb，用环境变量指定：
+   ADB="D:/workbuddy/bilibili/toolchain/android-sdk/platform-tools/adb.exe"。
+
+【要求】只在电视上验证，不要改动源码或签名配置；执行后报告探测到的 IP、
+status 值和 3 次冷启动耗时。
+```
+
 ## v1.0.0.r1 更新内容
 
 ### 视觉与交互
