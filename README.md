@@ -21,9 +21,9 @@ Mikufans 是基于 [newBV](https://github.com/Frost819/newBV) 定制的 [哔哩�
 
 | 项目 | 内容 |
 |---|---|
-| 版本 | **v1.0.0.r1**（versionName 1.0.0 / versionCode 1） |
-| APK | [Mikufans_1.0.0_r1_release.apk](https://github.com/Zxxy326/Mikufans/releases/download/v1.0.0/Mikufans_1.0.0_r1_release.apk)（7.4 MB） |
-| 发布页 | https://github.com/Zxxy326/Mikufans/releases/tag/v1.0.0 |
+| 版本 | **v1.0.1.r2**（versionName 1.0.1 / versionCode 2） |
+| APK | [Mikufans_1.0.1_r2_release.apk](https://github.com/Zxxy326/Mikufans/releases/download/v1.0.1/Mikufans_1.0.1_r2_release.apk)（7.4 MB） |
+| 发布页 | https://github.com/Zxxy326/Mikufans/releases/tag/v1.0.1 |
 | 签名 | 正式密钥，SHA256 指纹 `2C:01:A4:78:FB:0D:21:22` |
 
 ### 安装说明
@@ -67,7 +67,29 @@ Mikufans 是基于 [newBV](https://github.com/Frost819/newBV) 定制的 [哔哩�
 status 值和 3 次冷启动耗时。
 ```
 
-## v1.0.0.r1 更新内容
+## v1.0.1.r2 更新内容
+
+### 新增：空降助手（SponsorBlock）
+
+- 自动拉取众包标记的赞助、片头、片尾等片段并跳过，播放时提示「已跳过赞助片段」
+- 12 个片段类别 × 5 种策略：总是跳过 / 跳过一次 / 手动跳过 / 仅显示 / 禁用
+- **服务器地址可修改**，兼容任意 SponsorBlock 协议实例
+- 进度条以类别配色画出片段区间；超过上限的片段只标记不跳（30s / 1m / 2m / 5m）
+
+> 上游 BilibiliSponsorBlock 已于 2026-12 停止维护并关停官方服务端（`bsbsb.top` 接口已 404）。
+> 默认地址指向继承其数据库的社区实例；若失效请在「设置 → 播放设置 → 空降助手 → 服务器地址」更换。
+
+### 新增：本地内容过滤
+
+- 关键词 / 正则 / 屏蔽 UP，只存本机、不依赖登录
+- 一次配置同时作用于首页推荐、相关推荐与弹幕
+
+### 修复
+
+- **搜索偶发失败**：自动重试 2 次（300/600ms 退避），不再卡在加载态
+- **seek 后控制条 1 秒收起**：改为跟随 5 秒自动隐藏，片段标记来得及看清
+
+## v1.0.0.r1 更新内容（历史）
 
 ### 视觉与交互
 
