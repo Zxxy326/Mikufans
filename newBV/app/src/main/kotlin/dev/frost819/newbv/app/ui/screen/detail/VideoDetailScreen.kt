@@ -1,0 +1,1141 @@
+package dev.frost819.newbv.app.ui.screen.detail
+
+import dev.frost819.newbv.app.ui.glass.focusRingBorder
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Comment
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Paid
+import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material.icons.outlined.ThumbUp
+import androidx.compose.material.icons.rounded.Paid
+import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.ThumbUp
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
+import androidx.tv.material3.Border
+import androidx.tv.material3.Card
+import androidx.tv.material3.CardDefaults
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.ExperimentalTvMaterial3Api
+import androidx.tv.material3.Icon
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.SuggestionChip
+import androidx.tv.material3.SuggestionChipDefaults
+import androidx.tv.material3.Surface
+import androidx.tv.material3.Text
+import androidx.tv.material3.Typography
+import androidx.tv.material3.darkColorScheme
+import coil3.compose.AsyncImage
+import dev.frost819.newbv.app.ui.component.FocusSaver
+import dev.frost819.newbv.app.ui.component.LoadingTip
+import dev.frost819.newbv.app.ui.component.RetryButton
+import dev.frost819.newbv.app.ui.component.UpActionButton
+import dev.frost819.newbv.app.ui.component.comment.CommentDialogMode
+import dev.frost819.newbv.app.ui.component.comment.CommentsDialog
+import dev.frost819.newbv.app.ui.component.dialog.EpisodeListButton
+import dev.frost819.newbv.app.ui.component.dialog.EpisodeListDialog
+import dev.frost819.newbv.app.ui.component.dialog.FavoriteFolderDialog
+import dev.frost819.newbv.app.ui.component.focusSaverItem
+import dev.frost819.newbv.app.ui.component.rememberFocusSaver
+import dev.frost819.newbv.app.ui.component.videocard.SmallVideoCard
+import dev.frost819.newbv.app.ui.component.videocard.VideoCardData
+import dev.frost819.newbv.app.ui.glass.GlassPageHead
+import dev.frost819.newbv.app.ui.glass.GlassSectionTitle
+import dev.frost819.newbv.app.ui.glass.GlassTheme
+import dev.frost819.newbv.app.ui.glass.glassSurface
+import dev.frost819.newbv.app.ui.navigation.SearchResultRoute
+import dev.frost819.newbv.app.ui.navigation.UserSpaceRoute
+import dev.frost819.newbv.app.ui.navigation.VideoDetailRoute
+import dev.frost819.newbv.app.ui.navigation.VideoPlayerRoute
+import dev.frost819.newbv.app.ui.navigation.navigateFromVideoCard
+import dev.frost819.newbv.app.util.ToastUtils
+import dev.frost819.newbv.app.util.toWanString
+import dev.frost819.newbv.app.viewmodel.comment.CommentViewModel
+import dev.frost819.newbv.app.viewmodel.common.CollectWatchLaterEffects
+import dev.frost819.newbv.app.viewmodel.common.WatchLaterViewModel
+import dev.frost819.newbv.app.viewmodel.detail.VideoDetailUiEffect
+import dev.frost819.newbv.app.viewmodel.detail.VideoDetailUiState
+import dev.frost819.newbv.app.viewmodel.detail.VideoDetailViewModel
+import dev.frost819.newbv.biliapi.entity.FavoriteFolderMetadata
+import dev.frost819.newbv.biliapi.entity.video.RelatedVideo
+import dev.frost819.newbv.biliapi.entity.video.Tag
+import dev.frost819.newbv.biliapi.entity.video.VideoDetail
+import dev.frost819.newbv.biliapi.entity.video.VideoPage
+import dev.frost819.newbv.biliapi.entity.video.season.Episode
+import dev.frost819.newbv.core.focus.focusInvertedColors
+import dev.frost819.newbv.core.focus.touchClickable
+import java.text.SimpleDateFormat
+import java.util.Locale
+import dev.frost819.newbv.app.ui.hugeicons.HugeIcons
+
+private const val PART_LIST_DIALOG_THRESHOLD = 5
+private const val PART_LIST_DIALOG_PAGE_SIZE = 20
+
+/**
+ * 视频详情页路由注册。
+ *
+ * 从 [VideoDetailRoute] 读取 aid，通过 Hilt 注入 [VideoDetailViewModel]。
+ */
+fun NavGraphBuilder.videoDetailScreen(navController: NavController) {
+    composable<VideoDetailRoute> { backStackEntry ->
+        val route = backStackEntry.toRoute<VideoDetailRoute>()
+        VideoDetailScreen(
+            navController = navController,
+            aid = route.aid,
+        )
+    }
+}
+
+/**
+ * 视频详情页。
+ *
+ * 布局自上而下：
+ * 1. 封面 + 标题/统计/UP/操作按钮
+ * 2. 视频简介
+ * 3. 分 P 列表（始终显示，含历史进度条）
+ * 4. 合集列表（文字按钮 + 进度条）
+ * 5. 相关视频（封面 + 标题 + UP + 播放量/弹幕/时长）
+ */
+@Composable
+private fun VideoDetailScreen(
+    navController: NavController,
+    aid: Long,
+) {
+    val viewModel: VideoDetailViewModel = hiltViewModel()
+    val state by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        viewModel.uiEffect.collect { effect ->
+            when (effect) {
+                is VideoDetailUiEffect.ShowToast -> {
+                    ToastUtils.show(context, effect.message)
+                }
+                is VideoDetailUiEffect.NavigateToSeason -> {
+                    // TODO(实现 PGC 番剧详情页跳转)
+                }
+            }
+        }
+    }
+
+    // 背景是统一的深色玻璃氛围，这里必须显式给 TV 深色配色，
+    // 否则 tv.Text 取浅色主题的深色文字，叠在模糊海报上几乎不可读。
+    // 同时覆盖 surfaceVariant：TV 深色主题默认是浅灰，会让简介面板、分P卡、
+    // 关注/点赞按钮变成白块，与玻璃氛围割裂；改成半透明玻璃色后，
+    // 所有子组件默认态统一「深底浅字」，焦点态统一走反色高亮。
+    val glassColorScheme =
+        darkColorScheme().copy(
+            surface = Color(0xFF18161C),
+            surfaceVariant = Color(0x2EFFFFFF),
+            onSurface = Color(0xFFF6F4F8),
+            onSurfaceVariant = Color(0xD9F6F4F8),
+            inverseSurface = Color(0xFFFFF2F7),
+            inverseOnSurface = Color(0xFF1A1620),
+            primaryContainer = Color(0x66FB7299),
+            onPrimaryContainer = Color.White,
+            secondary = GlassTheme.FocusPink,
+        )
+    MaterialTheme(
+        colorScheme = glassColorScheme,
+        typography =
+            Typography().let { base ->
+                // TV 默认 Typography 的 titleMedium 等样式自带蓝色，会让相关视频标题
+                // 与其余浅色文字割裂；这里统一覆盖为同一浅色，显式指定的颜色不受影响。
+                val fg = Color(0xFFF6F4F8)
+                base.copy(
+                    displayLarge = base.displayLarge.copy(color = fg),
+                    displayMedium = base.displayMedium.copy(color = fg),
+                    displaySmall = base.displaySmall.copy(color = fg),
+                    headlineLarge = base.headlineLarge.copy(color = fg),
+                    headlineMedium = base.headlineMedium.copy(color = fg),
+                    headlineSmall = base.headlineSmall.copy(color = fg),
+                    titleLarge = base.titleLarge.copy(color = fg),
+                    titleMedium = base.titleMedium.copy(color = fg),
+                    titleSmall = base.titleSmall.copy(color = fg),
+                    bodyLarge = base.bodyLarge.copy(color = fg),
+                    bodyMedium = base.bodyMedium.copy(color = fg),
+                    bodySmall = base.bodySmall.copy(color = fg),
+                    labelLarge = base.labelLarge.copy(color = fg),
+                    labelMedium = base.labelMedium.copy(color = fg),
+                    labelSmall = base.labelSmall.copy(color = fg),
+                )
+            },
+    ) {
+        when {
+            state.loading && state.detail == null -> LoadingScreen()
+            state.error && state.detail == null -> {
+                ErrorScreen(
+                    message = state.errorTip,
+                    onRetry = { viewModel.loadVideoDetail() },
+                )
+            }
+            state.detail != null -> {
+                val commentViewModel: CommentViewModel = hiltViewModel()
+                VideoDetailContent(
+                    detail = state.detail!!,
+                    state = state,
+                    viewModel = viewModel,
+                    navController = navController,
+                    lastPlayedCid = state.historyLastPlayedCid,
+                    lastPlayedTime = state.historyLastPlayedTime,
+                    commentViewModel = commentViewModel,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LoadingScreen() {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        LoadingTip()
+    }
+}
+
+@Composable
+private fun ErrorScreen(
+    message: String,
+    onRetry: () -> Unit,
+) {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        runCatching { focusRequester.requestFocus() }
+    }
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                text = message.ifBlank { "加载失败" },
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            RetryButton(
+                onClick = onRetry,
+                focusRequester = focusRequester,
+            )
+        }
+    }
+}
+
+@Composable
+private fun VideoDetailContent(
+    detail: VideoDetail,
+    state: VideoDetailUiState,
+    viewModel: VideoDetailViewModel,
+    navController: NavController,
+    lastPlayedCid: Long,
+    lastPlayedTime: Int,
+    commentViewModel: CommentViewModel,
+) {
+    val scrollState = rememberScrollState()
+    val focusSaver = rememberFocusSaver()
+    focusSaver.RestoreFocus()
+
+    var showPartListDialog by remember { mutableStateOf(false) }
+    var showSeasonListDialog by remember { mutableStateOf(false) }
+    var showFavoriteDialog by remember { mutableStateOf(false) }
+    var seasonDialogSectionIndex by remember { mutableStateOf(0) }
+    var seasonDialogEpisodes by remember { mutableStateOf<List<Episode>>(emptyList()) }
+    var seasonDialogTitle by remember { mutableStateOf("") }
+    var showCommentsDialog by remember { mutableStateOf(false) }
+
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 36.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        GlassPageHead(
+            title = "视频详情",
+            subtitle = "视频信息 · 分 P · 合集 · 相关推荐",
+        )
+
+        VideoInfoHeader(
+            detail = detail,
+            isLiked = state.isLiked,
+            isCoined = state.isCoined,
+            isFavorite = state.isFavorite,
+            isFollowing = state.isFollowing,
+            onToggleLike = { viewModel.toggleLike(!state.isLiked) },
+            onSendCoin = { viewModel.sendCoin() },
+            onOneClickTriple = { viewModel.oneClickTripleAction() },
+            // 不论当前是否已收藏都弹窗：未收藏时同样需要让用户选择目标收藏夹，
+            // 直接快藏到「默认收藏夹」会剥夺选择权（旧实现的遗留问题）。
+            onToggleFavorite = { showFavoriteDialog = true },
+            onToggleFollow = { viewModel.toggleFollow() },
+            onShowComments = { showCommentsDialog = true },
+            onClickTag = { tag ->
+                navController.navigate(SearchResultRoute(keyword = tag.name))
+            },
+            onPlayVideo = {
+                val playCid = lastPlayedCid.takeIf { it != 0L } ?: detail.cid
+                viewModel.updateVideoList(detail.aid, playCid, detail.title)
+                navController.navigate(
+                    VideoPlayerRoute(
+                        aid = detail.aid,
+                        cid = playCid,
+                        bvid = detail.bvid,
+                        title = detail.title,
+                        cover = detail.cover,
+                    ),
+                ) {
+                    popUpTo<VideoPlayerRoute> { inclusive = true }
+                    launchSingleTop = true
+                }
+            },
+            onClickUp = {
+                navController.navigate(
+                    UserSpaceRoute(mid = detail.author.mid, name = detail.author.name, face = detail.author.face),
+                )
+            },
+            focusSaver = focusSaver,
+        )
+
+        if (detail.description.isNotBlank()) {
+            VideoDescription(
+                description = detail.description,
+                focusSaver = focusSaver,
+            )
+        }
+
+        VideoPartRow(
+            pages = detail.pages,
+            currentCid = detail.cid,
+            lastPlayedCid = lastPlayedCid,
+            lastPlayedTime = lastPlayedTime,
+            onClick = { page ->
+                viewModel.updateVideoList(detail.aid, page.cid, detail.title)
+                navController.navigate(
+                    VideoPlayerRoute(
+                        aid = detail.aid,
+                        cid = page.cid,
+                        title = detail.title,
+                        cover = detail.cover,
+                    ),
+                ) {
+                    popUpTo<VideoPlayerRoute> { inclusive = true }
+                    launchSingleTop = true
+                }
+            },
+            onShowPartListDialog = { showPartListDialog = true },
+            focusSaver = focusSaver,
+        )
+
+        detail.ugcSeason?.let { season ->
+            season.sections.forEachIndexed { sectionIndex, section ->
+                VideoUgcSeasonRow(
+                    title = if (season.sections.size == 1) season.title else section.title,
+                    episodes = section.episodes,
+                    lastPlayedCid = lastPlayedCid,
+                    lastPlayedTime = lastPlayedTime,
+                    onClick = { episode ->
+                        viewModel.updateVideoList(sectionIndex)
+                        navController.navigate(
+                            VideoPlayerRoute(
+                                aid = episode.aid,
+                                cid = episode.cid,
+                                title = episode.title,
+                                cover = episode.cover,
+                            ),
+                        ) {
+                            popUpTo<VideoPlayerRoute> { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    },
+                    onShowListDialog = {
+                        seasonDialogSectionIndex = sectionIndex
+                        seasonDialogEpisodes = section.episodes
+                        seasonDialogTitle = if (season.sections.size == 1) season.title else section.title
+                        showSeasonListDialog = true
+                    },
+                    focusSaver = focusSaver,
+                )
+            }
+        }
+
+        if (detail.relatedVideos.isNotEmpty()) {
+            RelatedVideoRow(
+                videos = detail.relatedVideos,
+                onClick = { cardData -> navController.navigateFromVideoCard(cardData) },
+                navController = navController,
+                focusSaver = focusSaver,
+            )
+        }
+    }
+
+    if (showPartListDialog) {
+        VideoPartListDialog(
+            pages = detail.pages,
+            currentCid = detail.cid,
+            lastPlayedCid = lastPlayedCid,
+            lastPlayedTime = lastPlayedTime,
+            onDismiss = { showPartListDialog = false },
+            onSelect = { page ->
+                showPartListDialog = false
+                viewModel.updateVideoList(detail.aid, page.cid, detail.title)
+                navController.navigate(
+                    VideoPlayerRoute(
+                        aid = detail.aid,
+                        cid = page.cid,
+                        title = detail.title,
+                        cover = detail.cover,
+                    ),
+                ) {
+                    popUpTo<VideoPlayerRoute> { inclusive = true }
+                    launchSingleTop = true
+                }
+            },
+        )
+    }
+
+    if (showSeasonListDialog) {
+        VideoEpisodeListDialog(
+            title = seasonDialogTitle,
+            episodes = seasonDialogEpisodes,
+            lastPlayedCid = lastPlayedCid,
+            lastPlayedTime = lastPlayedTime,
+            onDismiss = { showSeasonListDialog = false },
+            onSelect = { episode ->
+                showSeasonListDialog = false
+                viewModel.updateVideoList(seasonDialogSectionIndex)
+                navController.navigate(
+                    VideoPlayerRoute(
+                        aid = episode.aid,
+                        cid = episode.cid,
+                        title = episode.title,
+                        cover = episode.cover,
+                    ),
+                ) {
+                    popUpTo<VideoPlayerRoute> { inclusive = true }
+                    launchSingleTop = true
+                }
+            },
+        )
+    }
+
+    if (showFavoriteDialog) {
+        FavoriteFolderDialog(
+            folders = state.favoriteFolders,
+            selectedFolderIds = state.videoFavoriteFolderIds,
+            onDismiss = { showFavoriteDialog = false },
+            onUpdate = { folderIds ->
+                viewModel.updateFavorite(folderIds)
+            },
+        )
+    }
+
+    if (showCommentsDialog) {
+        CommentsDialog(
+            aid = detail.aid,
+            mode = CommentDialogMode.Detail,
+            viewModel = commentViewModel,
+            onDismiss = { showCommentsDialog = false },
+        )
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun VideoInfoHeader(
+    detail: VideoDetail,
+    isLiked: Boolean,
+    isCoined: Boolean,
+    isFavorite: Boolean,
+    isFollowing: Boolean,
+    onToggleLike: () -> Unit,
+    onSendCoin: () -> Unit,
+    onOneClickTriple: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onToggleFollow: () -> Unit,
+    onShowComments: () -> Unit,
+    onClickTag: (Tag) -> Unit,
+    onPlayVideo: () -> Unit,
+    onClickUp: () -> Unit,
+    focusSaver: FocusSaver,
+) {
+    val coverFocusRequester = focusSaver.focusRequesterFor("cover")
+    val upFocusRequester = focusSaver.focusRequesterFor("up")
+    val followFocusRequester = focusSaver.focusRequesterFor("follow")
+    val likeFocusRequester = focusSaver.focusRequesterFor("like")
+    val coinFocusRequester = focusSaver.focusRequesterFor("coin")
+    val favoriteFocusRequester = focusSaver.focusRequesterFor("favorite")
+    val commentsFocusRequester = focusSaver.focusRequesterFor("comments")
+    val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()) }
+
+    LaunchedEffect(Unit) {
+        if (focusSaver.let { it.savedKeyValue() }.isEmpty()) {
+            runCatching { coverFocusRequester.requestFocus() }
+        }
+    }
+
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .glassSurface(cornerRadius = 18.dp)
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+        // 封面与右侧信息列垂直居中对齐
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Card(
+            modifier =
+                Modifier
+                    .focusRequester(coverFocusRequester)
+                    .onFocusChanged { if (it.hasFocus) focusSaver.saveFocusedKey("cover") }
+                    .weight(3f)
+                    .fillMaxHeight()
+                    .aspectRatio(1.6f)
+                    .touchClickable(onClick = onPlayVideo),
+            onClick = onPlayVideo,
+            shape = CardDefaults.shape(MaterialTheme.shapes.large),
+            border =
+                CardDefaults.border(
+                    focusedBorder = focusRingBorder(shape = MaterialTheme.shapes.large),
+                ),
+        ) {
+            AsyncImage(
+                modifier = Modifier.fillMaxSize(),
+                model = detail.cover,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+            )
+        }
+
+        Spacer(modifier = Modifier.width(24.dp))
+
+        Column(
+            modifier = Modifier.weight(7f),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = detail.title,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                val stat = detail.stat
+                StatText("播放 ${stat.view.toWanString()}")
+                StatSeparator()
+                StatText("弹幕 ${stat.danmaku.toWanString()}")
+                StatSeparator()
+                StatText("点赞 ${stat.like.toWanString()}")
+                StatSeparator()
+                StatText("投币 ${stat.coin.toWanString()}")
+                StatSeparator()
+                StatText("收藏 ${stat.favorite.toWanString()}")
+                StatSeparator()
+                StatText("发布于 ${dateFormat.format(detail.publishDate)}")
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Surface(
+                    onClick = onClickUp,
+                    modifier =
+                        Modifier
+                            .focusRequester(upFocusRequester)
+                            .onFocusChanged { if (it.hasFocus) focusSaver.saveFocusedKey("up") }
+                            .touchClickable(onClick = onClickUp),
+                    shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.small),
+                    border =
+                        ClickableSurfaceDefaults.border(
+                            focusedBorder = focusRingBorder(shape = MaterialTheme.shapes.small),
+                        ),
+                    colors =
+                        focusInvertedColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                ) {
+                    Row(
+                        modifier =
+                            Modifier
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        AsyncImage(
+                            model = detail.author.face,
+                            contentDescription = null,
+                            modifier =
+                                Modifier
+                                    .size(24.dp)
+                                    .clip(RoundedCornerShape(12.dp)),
+                            contentScale = ContentScale.Crop,
+                        )
+                        Text(
+                            text = detail.author.name,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+                UpActionButton(
+                    text = if (isFollowing) "已关注" else "关注",
+                    icon = if (isFollowing) HugeIcons.HugePersonAdd else HugeIcons.HugePersonAdd,
+                    highlighted = isFollowing,
+                    onClick = onToggleFollow,
+                    modifier =
+                        Modifier
+                            .focusRequester(followFocusRequester)
+                            .onFocusChanged { if (it.hasFocus) focusSaver.saveFocusedKey("follow") },
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                UpActionButton(
+                    text = "点赞",
+                    icon = if (isLiked) HugeIcons.HugeThumbUp else HugeIcons.HugeThumbUp,
+                    highlighted = isLiked,
+                    onClick = onToggleLike,
+                    onLongClick = onOneClickTriple,
+                    modifier =
+                        Modifier
+                            .focusRequester(likeFocusRequester)
+                            .onFocusChanged { if (it.hasFocus) focusSaver.saveFocusedKey("like") },
+                )
+                UpActionButton(
+                    text = "投币",
+                    icon = if (isCoined) HugeIcons.HugePaid else HugeIcons.HugePaid,
+                    highlighted = isCoined,
+                    onClick = onSendCoin,
+                    modifier =
+                        Modifier
+                            .focusRequester(coinFocusRequester)
+                            .onFocusChanged { if (it.hasFocus) focusSaver.saveFocusedKey("coin") },
+                )
+                UpActionButton(
+                    text = "收藏",
+                    icon = if (isFavorite) HugeIcons.HugeStar else HugeIcons.HugeStarBorder,
+                    highlighted = isFavorite,
+                    onClick = onToggleFavorite,
+                    modifier =
+                        Modifier
+                            .focusRequester(favoriteFocusRequester)
+                            .onFocusChanged { if (it.hasFocus) focusSaver.saveFocusedKey("favorite") },
+                )
+                UpActionButton(
+                    text = "评论",
+                    icon = HugeIcons.HugeComment,
+                    highlighted = false,
+                    onClick = onShowComments,
+                    modifier =
+                        Modifier
+                            .focusRequester(commentsFocusRequester)
+                            .onFocusChanged { if (it.hasFocus) focusSaver.saveFocusedKey("comments") },
+                )
+            }
+
+            if (detail.tags.isNotEmpty()) {
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(detail.tags) { tag ->
+                        val tagKey = "tag_${tag.id}"
+                        SuggestionChip(
+                            onClick = { onClickTag(tag) },
+                            modifier =
+                                Modifier
+                                    .focusRequester(focusSaver.focusRequesterFor(tagKey))
+                                    .onFocusChanged { if (it.hasFocus) focusSaver.saveFocusedKey(tagKey) }
+                                    .touchClickable(onClick = { onClickTag(tag) }),
+                            // tag 不做聚焦放大：否则首尾 tag 会被 LazyRow 视口裁切
+                            scale = SuggestionChipDefaults.scale(focusedScale = 1f),
+                            // 显式配色：TV 默认聚焦容器是近白 inverseSurface，
+                            // 会把这一行标签洗成白块、文字消失。改用粉色微光 + 原文字色。
+                            colors =
+                                SuggestionChipDefaults.colors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    focusedContainerColor = GlassTheme.FocusPink.copy(alpha = 0.24f),
+                                    focusedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
+                        ) {
+                            Text(
+                                text = tag.name,
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatText(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun StatSeparator() {
+    Text(
+        text = "·",
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+    )
+}
+
+@Composable
+private fun VideoDescription(
+    description: String,
+    focusSaver: FocusSaver,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val focusRequester = focusSaver.focusRequesterFor("description")
+
+    Surface(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .focusRequester(focusRequester)
+                .onFocusChanged { if (it.hasFocus) focusSaver.saveFocusedKey("description") }
+                .touchClickable(onClick = { expanded = !expanded }),
+        colors =
+            focusInvertedColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+        shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.medium),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+        border =
+            ClickableSurfaceDefaults.border(
+                focusedBorder = focusRingBorder(shape = MaterialTheme.shapes.medium),
+            ),
+        onClick = { expanded = !expanded },
+    ) {
+        Text(
+            modifier =
+                Modifier
+                    .padding(16.dp)
+                    .animateContentSize(),
+            text = description,
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = if (expanded) Int.MAX_VALUE else 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/**
+ * 分 P 列表行。
+ *
+ * 始终显示（即使只有 1 个分 P），让用户看到历史进度。
+ * 超过 [PART_LIST_DIALOG_THRESHOLD] 个分 P 时显示网格按钮，点击弹出分页弹窗。
+ * 有历史记录且分 P 数 > 1 时显示历史跳转按钮。
+ *
+ * @param pages 分 P 列表。
+ * @param currentCid 当前播放的 CID。
+ * @param lastPlayedCid 上次播放的 CID。
+ * @param lastPlayedTime 上次播放进度（秒）。
+ * @param onClick 点击分 P 回调。
+ * @param onShowPartListDialog 点击网格按钮回调。
+ */
+@Composable
+private fun VideoPartRow(
+    pages: List<VideoPage>,
+    currentCid: Long,
+    lastPlayedCid: Long,
+    lastPlayedTime: Int,
+    onClick: (VideoPage) -> Unit,
+    onShowPartListDialog: () -> Unit,
+    focusSaver: FocusSaver,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            GlassSectionTitle(title = "分P", en = "PARTS")
+            if (pages.size > PART_LIST_DIALOG_THRESHOLD) {
+                Surface(
+                    onClick = onShowPartListDialog,
+                    modifier = Modifier.touchClickable(onClick = onShowPartListDialog),
+                    shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.small),
+                    colors =
+                        focusInvertedColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                ) {
+                    Icon(
+                        imageVector = HugeIcons.HugeApps,
+                        contentDescription = "网格列表",
+                        modifier =
+                            Modifier
+                                .padding(4.dp)
+                                .size(20.dp),
+                    )
+                }
+            }
+            if (pages.size > 1 && lastPlayedCid != 0L) {
+                val lastPage = pages.find { it.cid == lastPlayedCid }
+                if (lastPage != null) {
+                    Surface(
+                        onClick = { onClick(lastPage) },
+                        modifier = Modifier.touchClickable(onClick = { onClick(lastPage) }),
+                        shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.small),
+                        // 不做聚焦放大：否则会盖住左侧的网格列表按钮
+                        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+                        colors =
+                            focusInvertedColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                imageVector = HugeIcons.HugeHistory,
+                                contentDescription = "历史",
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Text(
+                                text = "上次看到 P${lastPage.index}",
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        val focusRequester = focusSaver.focusRequesterFor("parts")
+        LazyRow(
+            modifier =
+                Modifier
+                    .onFocusChanged { if (it.hasFocus) focusSaver.saveFocusedKey("parts") }
+                    .fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding =
+                androidx.compose.foundation.layout
+                    .PaddingValues(horizontal = 10.dp),
+        ) {
+            items(pages) { page ->
+                val played = if (page.cid == lastPlayedCid) lastPlayedTime else 0
+                EpisodeListButton(
+                    title = page.title,
+                    duration = page.duration,
+                    played = played,
+                    isCurrent = page.cid == currentCid,
+                    onClick = { onClick(page) },
+                    modifier =
+                        if (page == pages.first()) {
+                            Modifier.focusRequester(focusRequester).focusSaverItem(focusSaver, "part_${page.cid}")
+                        } else {
+                            Modifier.focusSaverItem(focusSaver, "part_${page.cid}")
+                        },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * UGC 合集分集列表行。
+ *
+ * 文字按钮样式（无封面），带历史进度条。
+ * 超过 [PART_LIST_DIALOG_THRESHOLD] 个分集时显示网格按钮，点击弹出分页弹窗。
+ * 有历史记录且分集数 > 1 时显示历史跳转按钮。
+ *
+ * @param title 行标题。
+ * @param episodes 分集列表。
+ * @param lastPlayedCid 上次播放的 CID。
+ * @param lastPlayedTime 上次播放进度（秒）。
+ * @param onClick 点击分集回调。
+ * @param onShowListDialog 点击网格按钮回调。
+ */
+@Composable
+private fun VideoUgcSeasonRow(
+    title: String,
+    episodes: List<Episode>,
+    lastPlayedCid: Long,
+    lastPlayedTime: Int,
+    onClick: (Episode) -> Unit,
+    onShowListDialog: () -> Unit,
+    focusSaver: FocusSaver,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            GlassSectionTitle(title = title, en = "SERIES")
+            if (episodes.size > PART_LIST_DIALOG_THRESHOLD) {
+                Surface(
+                    onClick = onShowListDialog,
+                    modifier = Modifier.touchClickable(onClick = onShowListDialog),
+                    shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.small),
+                    colors =
+                        focusInvertedColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                ) {
+                    Icon(
+                        imageVector = HugeIcons.HugeApps,
+                        contentDescription = "网格列表",
+                        modifier =
+                            Modifier
+                                .padding(4.dp)
+                                .size(20.dp),
+                    )
+                }
+            }
+        }
+        val focusRequester = focusSaver.focusRequesterFor("seasons")
+        LazyRow(
+            modifier =
+                Modifier
+                    .onFocusChanged { if (it.hasFocus) focusSaver.saveFocusedKey("seasons") }
+                    .fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding =
+                androidx.compose.foundation.layout
+                    .PaddingValues(horizontal = 10.dp),
+        ) {
+            items(episodes) { episode ->
+                val played = if (episode.cid == lastPlayedCid) lastPlayedTime else 0
+                EpisodeListButton(
+                    title = episode.title,
+                    duration = episode.duration,
+                    played = played,
+                    isCurrent = false,
+                    onClick = { onClick(episode) },
+                    modifier =
+                        if (episode == episodes.first()) {
+                            Modifier.focusRequester(focusRequester).focusSaverItem(focusSaver, "episode_${episode.cid}")
+                        } else {
+                            Modifier.focusSaverItem(focusSaver, "episode_${episode.cid}")
+                        },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RelatedVideoRow(
+    videos: List<RelatedVideo>,
+    onClick: (VideoCardData) -> Unit,
+    navController: NavController,
+    focusSaver: FocusSaver,
+) {
+    val watchLaterViewModel: WatchLaterViewModel = hiltViewModel()
+    CollectWatchLaterEffects(watchLaterViewModel)
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        GlassSectionTitle(
+            title = "相关视频",
+            en = "MORE LIKE THIS",
+            modifier = Modifier.padding(horizontal = 8.dp),
+        )
+        val focusRequester = focusSaver.focusRequesterFor("related")
+        LazyRow(
+            modifier =
+                Modifier
+                    .onFocusChanged { if (it.hasFocus) focusSaver.saveFocusedKey("related") }
+                    .fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding =
+                androidx.compose.foundation.layout
+                    .PaddingValues(horizontal = 10.dp),
+        ) {
+            items(videos) { video ->
+                val cardData = VideoCardData.fromRelatedVideo(video)
+                SmallVideoCard(
+                    modifier =
+                        if (video == videos.first()) {
+                            Modifier
+                                .width(200.dp)
+                                .focusRequester(focusRequester)
+                                .focusSaverItem(focusSaver, "related_${video.aid}")
+                        } else {
+                            Modifier
+                                .width(200.dp)
+                                .focusSaverItem(focusSaver, "related_${video.aid}")
+                        },
+                    data = cardData,
+                    onClick = { onClick(cardData) },
+                    onGoToDetailPage = { onClick(cardData) },
+                    onGoToUpPage =
+                        video.author?.mid?.let { mid ->
+                            {
+                                navController.navigate(
+                                    UserSpaceRoute(
+                                        mid = mid,
+                                        name = video.author?.name ?: "",
+                                        face = video.author?.face,
+                                    ),
+                                )
+                            }
+                        },
+                    onAddWatchLater = { watchLaterViewModel.addToView(aid = video.aid) },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 分 P 列表弹窗。
+ *
+ * 当分 P 数量超过 [PART_LIST_DIALOG_THRESHOLD] 时显示。
+ * 委托给通用 [EpisodeListDialog]，每页 [PART_LIST_DIALOG_PAGE_SIZE] 个。
+ *
+ * @param pages 全部分 P 列表。
+ * @param currentCid 当前 CID。
+ * @param lastPlayedCid 上次播放 CID。
+ * @param lastPlayedTime 上次播放进度（秒）。
+ * @param onDismiss 关闭弹窗回调。
+ * @param onSelect 选择分 P 回调。
+ */
+@Composable
+private fun VideoPartListDialog(
+    pages: List<VideoPage>,
+    currentCid: Long,
+    lastPlayedCid: Long,
+    lastPlayedTime: Int,
+    onDismiss: () -> Unit,
+    onSelect: (VideoPage) -> Unit,
+) {
+    EpisodeListDialog(
+        title = null,
+        entries = pages,
+        pageSize = PART_LIST_DIALOG_PAGE_SIZE,
+        keyOf = { it.cid },
+        titleOf = { it.title },
+        durationOf = { it.duration },
+        playedOf = { if (it.cid == lastPlayedCid) lastPlayedTime else 0 },
+        isCurrentOf = { it.cid == currentCid },
+        tabLabelOf = { start, end -> "P$start-$end" },
+        onDismiss = onDismiss,
+        onSelect = onSelect,
+    )
+}
+
+/**
+ * UGC 合集分集列表弹窗。
+ *
+ * 当分集数量超过 [PART_LIST_DIALOG_THRESHOLD] 时显示。
+ * 委托给通用 [EpisodeListDialog]，每页 [PART_LIST_DIALOG_PAGE_SIZE] 个。
+ *
+ * @param title 弹窗标题。
+ * @param episodes 全部分集列表。
+ * @param lastPlayedCid 上次播放 CID。
+ * @param lastPlayedTime 上次播放进度（秒）。
+ * @param onDismiss 关闭弹窗回调。
+ * @param onSelect 选择分集回调。
+ */
+@Composable
+private fun VideoEpisodeListDialog(
+    title: String,
+    episodes: List<Episode>,
+    lastPlayedCid: Long,
+    lastPlayedTime: Int,
+    onDismiss: () -> Unit,
+    onSelect: (Episode) -> Unit,
+) {
+    EpisodeListDialog(
+        title = title,
+        entries = episodes,
+        pageSize = PART_LIST_DIALOG_PAGE_SIZE,
+        keyOf = { it.cid },
+        titleOf = { it.title },
+        durationOf = { it.duration },
+        playedOf = { if (it.cid == lastPlayedCid) lastPlayedTime else 0 },
+        isCurrentOf = { false },
+        tabLabelOf = { start, end -> "$start-$end" },
+        onDismiss = onDismiss,
+        onSelect = onSelect,
+    )
+}
