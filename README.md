@@ -11,7 +11,7 @@
 
 ---
 
-Mikufans 是基于 [newBV](https://github.com/Frost819/newBV) 定制的 [哔哩哔哩](https://www.bilibili.com) 第三方 **Android TV** 客户端，使用 Jetpack Compose 开发，支持 Android 5.0+，为遥控器与「十英尺」观看场景设计。
+Mikufans 是基于 [newBV](https://github.com/Frost819/newBV) 定制的 [哔哩哔哩](https://www.bilibili.com) 第三方 **Android TV** 客户端，使用 Jetpack Compose 开发，支持 Android 5.0+，为遥控器观看场景设计。
 
 > 中国大陆地区不推荐使用，如有相关需求请使用 [云视听小电视](https://app.bilibili.com)。
 
