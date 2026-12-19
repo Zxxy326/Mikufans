@@ -42,7 +42,7 @@ Mikufans 是基于 [newBV](https://github.com/Frost819/newBV) 定制的 [哔哩�
 【背景】项目根目录 D:/workbuddy/bilibili；已有脚本 tools/install-perf.sh 完成
 装包 + 激活 Baseline Profile + speed-profile 重编译 + 冷启动取样，幂等可重跑。
 包名 PKG=com.frost819.biliroom，Activity=dev.frost819.newbv.app.MainActivity。
-注意电视 ADB 的 IP 会因 DHCP 变化（历史在 192.168.31.33 / .34 之间跳），
+注意电视 ADB 的 IP 会因 DHCP 变化，
 不要写死 IP，先探测再连。
 
 【步骤】
@@ -69,7 +69,7 @@ status 值和 3 次冷启动耗时。
 
 ## 功能特性
 
-### 空降助手（SponsorBlock 众包片段）
+### 空降助手
 
 - 自动拉取众包标记的赞助、片头、片尾等片段并跳过，播放中提示「已跳过 X 片段」
 - 12 个片段类别 × 5 种策略：总是跳过 / 跳过一次 / 手动跳过 / 仅显示 / 禁用
