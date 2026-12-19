@@ -77,15 +77,20 @@ data class SkipSegment(
 )
 
 /**
- * 进度条上的片段标记。
+ * 空降片段的展示模型：进度条标记与播放器「空降片段」列表共用。
  *
- * 与 [SkipSegment] 分开：UI 只需要"区间 + 颜色"，
- * 不该为了画一条竖线去依赖类别策略、UUID 这些播放逻辑才用得到的字段。
+ * 进度条只看 `startMs/endMs/color`；列表额外需要类别简称与策略文案。
+ * 两处用同一个列表而不是各维护一份，避免"进度条上有、列表里却没有"。
+ *
+ * @property shortTitle 类别简称（如「赞助」「片尾」），列表行首展示
+ * @property policyLabel 当前生效策略的显示名（如「总是跳过」）
  */
 data class SkipMark(
     val startMs: Long,
     val endMs: Long,
     val color: Long,
+    val shortTitle: String = "",
+    val policyLabel: String = "",
 )
 
 /**

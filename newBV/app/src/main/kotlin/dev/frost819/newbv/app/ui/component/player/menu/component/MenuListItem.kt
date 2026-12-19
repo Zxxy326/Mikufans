@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
@@ -56,12 +57,14 @@ fun MenuListItem(
     expanded: Boolean = true,
     selected: Boolean,
     textAlign: TextAlign = TextAlign.Center,
+    /** 展开态宽度；默认 108dp。空降片段列表这类"类别 + 时间"长文案需要更宽，按需覆盖。 */
+    expandedWidth: Dp = 108.dp,
     onFocus: () -> Unit = {},
     onClick: () -> Unit,
 ) {
-    // 面板整体收窄一半：展开态文字列 108dp、折叠态纯图标列 56dp。
+    // 面板整体收窄一半：展开态文字列默认 108dp、折叠态纯图标列 56dp。
     val itemWidth by animateDpAsState(
-        targetValue = if (expanded) 108.dp else 56.dp,
+        targetValue = if (expanded) expandedWidth else 56.dp,
         animationSpec =
             spring(
                 dampingRatio = Spring.DampingRatioNoBouncy,

@@ -84,6 +84,8 @@ fun VideoPlayerController(
     seekerState: State<SeekerState>,
     /** 空降助手片段标记（进度条叠加显示）；null 表示无标记。 */
     skipMarks: State<List<SkipMark>>? = null,
+    /** 用户在「空降片段」面板选中某片段（跳转 + 临时免自动跳过由上层处理）。 */
+    onSkipSegmentSelected: (SkipMark) -> Unit = {},
     onPlay: () -> Unit,
     onPause: () -> Unit,
     onExit: () -> Unit,
@@ -669,6 +671,12 @@ fun VideoPlayerController(
                 onSubtitleSizeChange = { onSubtitleSettingChange(SubtitleSettingAction.SetFontSize(it)) },
                 onSubtitleBackgroundOpacityChange = { onSubtitleSettingChange(SubtitleSettingAction.SetOpacity(it)) },
                 onSubtitleBottomPadding = { onSubtitleSettingChange(SubtitleSettingAction.SetBottomPadding(it)) },
+                skipMarks = skipMarks?.value.orEmpty(),
+                onSkipSegmentSelected = { mark ->
+                    onSkipSegmentSelected(mark)
+                    // 跳转后收起菜单，让用户直接看到片段画面
+                    showMenuController = false
+                },
             )
         }
     }

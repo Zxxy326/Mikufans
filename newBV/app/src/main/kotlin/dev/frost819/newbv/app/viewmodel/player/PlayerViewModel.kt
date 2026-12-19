@@ -220,13 +220,43 @@ class PlayerViewModel
         private val _skipMarks = MutableStateFlow<List<SkipMark>>(emptyList())
         val skipMarks = _skipMarks.asStateFlow()
 
-        /** 片段 + 生效策略 + 本次播放内的处理标记。 */
+        /** 本次播放内的处理标记。 */
         private class ActiveSkipSegment(
             val segment: SkipSegment,
             val skipType: SkipType,
         ) {
             /** "跳过一次/手动跳过"是否已处理，防止用户拖回片段后被反复触发。 */
             var handled: Boolean = false
+        }
+
+        /**
+         * 用户从「空降片段」列表主动跳入的片段：在离开该片段前暂停自动跳过。
+         *
+         * 否则点「赞助 · 03:31」跳到起点后，下一个轮询立刻又把它跳到片段末尾，
+         * 列表等于只能"跳过"不能"前往观看"。离开片段（位置越界或切集）即清空。
+         */
+        private var skipBypassSegment: ActiveSkipSegment? = null
+
+        /**
+         * 从播放器「空降片段」列表跳转到某个片段的起点。
+         *
+         * 对该片段临时免自动跳过；"跳过一次"同时记为已处理，
+         * 避免用户看完离开后再次被自动跳过。片段已加载列表里按起点匹配，
+         * 匹配不到（极端情况下列表刚被清空）仍允许直接 seek。
+         */
+        fun jumpToSkipSegment(startMs: Long) {
+            val target = skipSegments.firstOrNull { it.segment.startMs == startMs }
+            if (target != null) {
+                if (target.skipType == SkipType.AlwaysSkip || target.skipType == SkipType.SkipOnce) {
+                    skipBypassSegment = target
+                }
+                if (target.skipType == SkipType.SkipOnce) target.handled = true
+                logger.info {
+                    "skip-helper: manual jump to ${target.segment.category.apiName} " +
+                        "${target.segment.startMs}->${target.segment.endMs}ms (auto-skip paused inside)"
+                }
+            }
+            seekToTime(startMs)
         }
 
         /**
@@ -461,6 +491,7 @@ class PlayerViewModel
                             skipSegments.clear()
                             skipSegmentsCid = cid
                             lastSkipCheckedMs = -1L
+                            skipBypassSegment = null
                             // 切集/关开关时先清掉旧标记，避免新视频进度条上残留上一集的片段
                             _skipMarks.value = emptyList()
                             if (!Prefs.skipHelperEnabled || isPgc || cid <= 0L || bvid.isEmpty()) {
@@ -481,6 +512,8 @@ class PlayerViewModel
                                         startMs = it.segment.startMs,
                                         endMs = it.segment.endMs,
                                         color = it.segment.category.color,
+                                        shortTitle = it.segment.category.shortTitle,
+                                        policyLabel = it.skipType.label,
                                     )
                                 }
                             // 片段装载结果打一条日志：TV 上肉眼很难确认"到底拉没拉到片段"，
@@ -507,7 +540,14 @@ class PlayerViewModel
             val hit =
                 skipSegments.firstOrNull {
                     positionMs >= it.segment.startMs && positionMs < it.segment.endMs
-                } ?: return
+                } ?: run {
+                    // 离开用户手动跳入的片段后恢复自动跳过
+                    skipBypassSegment = null
+                    return
+                }
+            // 用户从列表主动跳进来观看的片段：停留期间不自动跳（否则一跳进去就会被拉走）
+            if (hit === skipBypassSegment) return
+            skipBypassSegment = null
             // 跳过上限：超长片段只保留进度条标记，不自动跳转。
             // 众包偶尔会把片段标到覆盖大半视频，直接跳会毁掉观看体验。
             val limitMs = Prefs.skipHelperLimitSeconds * 1000L

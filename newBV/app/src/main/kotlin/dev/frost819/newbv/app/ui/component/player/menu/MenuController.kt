@@ -28,6 +28,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
+import dev.frost819.newbv.app.data.sponsorblock.SkipMark
 import dev.frost819.newbv.app.entity.player.VideoAspectRatio
 import dev.frost819.newbv.app.ui.state.player.PlayerUiState
 import dev.frost819.newbv.app.viewmodel.player.LocalMenuFocusStateData
@@ -92,6 +93,10 @@ fun MenuController(
     onSubtitleSizeChange: (Int) -> Unit,
     onSubtitleBackgroundOpacityChange: (Float) -> Unit,
     onSubtitleBottomPadding: (Int) -> Unit,
+    /** 空降片段列表（与进度条标记同源）；空表示没有片段或功能未启用。 */
+    skipMarks: List<SkipMark> = emptyList(),
+    /** 用户在「空降片段」面板选中某片段。 */
+    onSkipSegmentSelected: (SkipMark) -> Unit = {},
 ) {
     val focusRequester = remember { FocusRequester() }
 
@@ -135,6 +140,8 @@ fun MenuController(
                 onSubtitleSizeChange = onSubtitleSizeChange,
                 onSubtitleBackgroundOpacityChange = onSubtitleBackgroundOpacityChange,
                 onSubtitleBottomPadding = onSubtitleBottomPadding,
+                skipMarks = skipMarks,
+                onSkipSegmentSelected = onSkipSegmentSelected,
             )
         }
     }
@@ -166,6 +173,8 @@ private fun MenuControllerContent(
     onSubtitleSizeChange: (Int) -> Unit,
     onSubtitleBackgroundOpacityChange: (Float) -> Unit,
     onSubtitleBottomPadding: (Int) -> Unit,
+    skipMarks: List<SkipMark>,
+    onSkipSegmentSelected: (SkipMark) -> Unit,
 ) {
     var selectedNavItem by remember { mutableStateOf(VideoPlayerMenuNavItem.PlaySpeed) }
     var focusState by remember { mutableStateOf(MenuFocusState.MenuNav) }
@@ -209,6 +218,8 @@ private fun MenuControllerContent(
                     onSubtitleSizeChange = onSubtitleSizeChange,
                     onSubtitleBackgroundOpacityChange = onSubtitleBackgroundOpacityChange,
                     onSubtitleBottomPadding = onSubtitleBottomPadding,
+                    skipMarks = skipMarks,
+                    onSkipSegmentSelected = onSkipSegmentSelected,
                 )
                 MenuNavList(
                     modifier =
@@ -262,6 +273,8 @@ private fun MenuList(
     onSubtitleSizeChange: (Int) -> Unit,
     onSubtitleBackgroundOpacityChange: (Float) -> Unit,
     onSubtitleBottomPadding: (Int) -> Unit,
+    skipMarks: List<SkipMark>,
+    onSkipSegmentSelected: (SkipMark) -> Unit,
 ) {
     Box(contentAlignment = Alignment.Center) {
         when (selectedNavMenu) {
@@ -356,6 +369,13 @@ private fun MenuList(
                     onFocusStateChange = onFocusStateChange,
                 )
             }
+
+            VideoPlayerMenuNavItem.SkipSegments ->
+                SkipSegmentsMenuList(
+                    segments = skipMarks,
+                    onSkipSegmentSelected = onSkipSegmentSelected,
+                    onFocusStateChange = onFocusStateChange,
+                )
         }
     }
 }

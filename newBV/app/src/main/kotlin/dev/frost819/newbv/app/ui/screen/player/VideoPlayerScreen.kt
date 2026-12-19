@@ -294,6 +294,7 @@ fun VideoPlayerScreen(
         uiState = mergedUiState,
         seekerState = seekerState,
         skipMarks = skipMarks,
+        onSkipSegmentSelected = { mark -> playerViewModel.jumpToSkipSegment(mark.startMs) },
         onPlay = {
             logger.info { "[PLAYBACK] play aid=${uiState.aid}, cid=${uiState.cid}" }
             playerViewModel.togglePlayPause()

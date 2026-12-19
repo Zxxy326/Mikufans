@@ -87,6 +87,7 @@ enum class VideoPlayerMenuNavItem(
     Danmaku("弹幕设置", HugeIcons.HugeClearAll),
     DanmakuFilter("弹幕屏蔽", HugeIcons.HugeBlock),
     ClosedCaption("字幕设置", HugeIcons.HugeClosedCaption),
+    SkipSegments("空降片段", HugeIcons.HugeSkipNext),
 }
 
 /** 画质设置子项。 */
