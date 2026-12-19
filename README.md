@@ -21,8 +21,8 @@ Mikufans 是基于 [newBV](https://github.com/Frost819/newBV) 定制的 [哔哩�
 
 | 项目 | 内容 |
 |---|---|
-| 版本 | **v1.0.1**（versionCode 2） |
-| APK | [Mikufans_1.0.1_release.apk](https://github.com/Zxxy326/Mikufans/releases/download/v1.0.1/Mikufans_1.0.1_release.apk) |
+| 版本 | **v1.0.2**（versionCode 3） |
+| APK | [Mikufans_1.0.2_release.apk](https://github.com/Zxxy326/Mikufans/releases/download/v1.0.2/Mikufans_1.0.2_release.apk) |
 | 发布页 | https://github.com/Zxxy326/Mikufans/releases |
 | 签名 | 正式密钥，SHA256 指纹 `2C:01:A4:78:FB:0D:21:22` |
 
