@@ -1,7 +1,5 @@
 package dev.frost819.newbv.app.ui.glass
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -114,11 +112,10 @@ fun Modifier.aerialFocus(
     val ringColor = focusRingColor()
     val ringWidth = focusRingWidth()
     val contrast = focusRingContrast()
-    val ring by animateFloatAsState(
-        targetValue = if (focused) 1f else 0f,
-        animationSpec = tween(180),
-        label = "aerial-focus-ring",
-    )
+    // 焦点框不做淡入淡出动画：Compose 没有给单个节点开独立图层时，任何绘制状态变化
+    // 都会让整屏显示列表重新录制（真机实测约 20ms/帧）；180ms 的 alpha 过渡 = 每次
+    // 按键多出 4-6 个慢帧。直接切换只重绘一帧，遥控器场景响应更干脆。
+    val ring = if (focused) 1f else 0f
 
     return this
         // 不再用 zIndex 抬升焦点项：描边已改为画在组件内侧，永远不会越界压到邻居，

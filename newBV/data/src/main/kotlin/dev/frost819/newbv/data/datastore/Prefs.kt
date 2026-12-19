@@ -349,6 +349,15 @@ object Prefs {
     /** 默认 AI 云屏蔽等级（0 关闭，1-10 递增，直接作为 weight 阈值）。 */
     var defaultDanmakuAiCloudLevel by pref(PrefKeys.defaultDanmakuAiCloudLevel, 0)
 
+    /** 默认弹幕行高倍数（1.0 为紧凑默认）。 */
+    var defaultDanmakuLineHeight by pref(PrefKeys.defaultDanmakuLineHeight, 1f)
+
+    /** 默认弹幕字重：400 正常 / 700 加粗 / 900 特粗。 */
+    var defaultDanmakuFontWeight by pref(PrefKeys.defaultDanmakuFontWeight, 700)
+
+    /** 默认弹幕描边宽度（像素，0 为不描边）。 */
+    var defaultDanmakuStrokeWidth by pref(PrefKeys.defaultDanmakuStrokeWidth, 3f)
+
     // --- 播放器 - 字幕（PRD 7.4） ---
 
     /** 默认字幕字号（SP）。 */
@@ -455,6 +464,13 @@ object Prefs {
      * 缺省（空串）由 [dev.frost819.newbv.app.data.sponsorblock.SkipCategory] 提供默认策略。
      */
     var skipHelperCategories by pref(PrefKeys.skipHelperCategories, "")
+
+    /**
+     * 番剧（PGC）统一跳过策略，存 SkipType 的 ordinal；默认 1（跳过一次），
+     * 与 PiliPlus 的 pgcSkipType 默认一致。番剧不按类别细分，全部片段套用该策略；
+     * 4 表示禁用（不在番剧里启用空降助手）。
+     */
+    var skipHelperPgcType by pref(PrefKeys.skipHelperPgcType, 1)
 
     /**
      * 自动跳过的时间上限（秒），0 表示不限制。

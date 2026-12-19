@@ -52,9 +52,11 @@ fun SkipHelperSettings() {
     var server by remember { mutableStateOf(Prefs.skipHelperServer) }
     var categoryRaw by remember { mutableStateOf(Prefs.skipHelperCategories) }
     var limitSeconds by remember { mutableStateOf(Prefs.skipHelperLimitSeconds) }
+    var pgcType by remember { mutableStateOf(Prefs.skipHelperPgcType) }
     var showServerDialog by remember { mutableStateOf(false) }
     var showCategoryDialog by remember { mutableStateOf(false) }
     var showLimitDialog by remember { mutableStateOf(false) }
+    var showPgcDialog by remember { mutableStateOf(false) }
 
     SettingSectionHeader("空降助手")
     SettingSwitchListItem(
@@ -83,6 +85,12 @@ fun SkipHelperSettings() {
         supportText = "当前：$activeCount / ${SkipCategory.entries.size} 个类别生效",
         onClick = { showCategoryDialog = true },
     )
+    val currentPgcType = SkipType.entries.getOrElse(pgcType) { SkipType.SkipOnce }
+    SettingListItem(
+        title = "番剧（PGC）策略",
+        supportText = "当前：${currentPgcType.label}（番剧统一套用，不按片段类别细分）",
+        onClick = { showPgcDialog = true },
+    )
 
     if (showServerDialog) {
         SkipServerDialog(
@@ -103,6 +111,21 @@ fun SkipHelperSettings() {
                 categoryRaw = SkipPolicies.with(categoryRaw, category, type)
                 Prefs.skipHelperCategories = categoryRaw
             },
+        )
+    }
+
+    if (showPgcDialog) {
+        val current = SkipType.entries.getOrElse(pgcType) { SkipType.SkipOnce }
+        OptionDialog(
+            options = SkipType.entries.toTypedArray(),
+            selectedOption = current,
+            onDismiss = { showPgcDialog = false },
+            onSelect = {
+                pgcType = it.ordinal
+                Prefs.skipHelperPgcType = it.ordinal
+            },
+            getDisplayName = { it.label },
+            title = "番剧（PGC）跳过策略",
         )
     }
 

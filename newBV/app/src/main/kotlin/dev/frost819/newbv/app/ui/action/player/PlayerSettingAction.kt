@@ -54,6 +54,21 @@ sealed interface DanmakuSettingAction {
     data class SetAiCloudLevel(
         val level: Int,
     ) : DanmakuSettingAction
+
+    /** 弹幕行高倍数（0.8–2.0，1.0 为默认紧凑行距）。 */
+    data class SetLineHeight(
+        val lineHeight: Float,
+    ) : DanmakuSettingAction
+
+    /** 弹幕字重：400 正常 / 700 加粗 / 900 特粗。 */
+    data class SetFontWeight(
+        val weight: Int,
+    ) : DanmakuSettingAction
+
+    /** 弹幕描边宽度（像素，0 为不描边）。 */
+    data class SetStrokeWidth(
+        val strokeWidth: Float,
+    ) : DanmakuSettingAction
 }
 
 /**

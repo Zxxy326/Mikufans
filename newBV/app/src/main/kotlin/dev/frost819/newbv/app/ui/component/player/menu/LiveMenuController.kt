@@ -252,6 +252,9 @@ private fun LiveMenuList(
                     currentSpeedFactor = danmakuState.speedFactor,
                     currentArea = danmakuState.area,
                     currentMaskEnabled = danmakuState.maskEnabled,
+                    currentLineHeight = danmakuState.lineHeight,
+                    currentFontWeight = danmakuState.fontWeight,
+                    currentStrokeWidth = danmakuState.strokeWidth,
                     onDanmakuSwitchChange = { types ->
                         val entityTypes =
                             types.mapNotNull {
@@ -266,6 +269,15 @@ private fun LiveMenuList(
                     onDanmakuAreaChange = { onDanmakuSettingChange(DanmakuSettingAction.SetArea(it)) },
                     onFocusStateChange = onFocusStateChange,
                     onDanmakuMaskChange = { onDanmakuSettingChange(DanmakuSettingAction.SetMaskEnabled(it)) },
+                    onDanmakuLineHeightChange = {
+                        onDanmakuSettingChange(DanmakuSettingAction.SetLineHeight(it))
+                    },
+                    onDanmakuFontWeightChange = {
+                        onDanmakuSettingChange(DanmakuSettingAction.SetFontWeight(it))
+                    },
+                    onDanmakuStrokeWidthChange = {
+                        onDanmakuSettingChange(DanmakuSettingAction.SetStrokeWidth(it))
+                    },
                 )
             }
 

@@ -62,6 +62,9 @@ internal object PrefKeys {
     val defaultDanmakuBlockRepeatEnabled = booleanPreferencesKey("dbr")
     val defaultDanmakuBlockByUserFilterEnabled = booleanPreferencesKey("dbu")
     val defaultDanmakuAiCloudLevel = intPreferencesKey("dai")
+    val defaultDanmakuLineHeight = floatPreferencesKey("ddlh")
+    val defaultDanmakuFontWeight = intPreferencesKey("ddfw")
+    val defaultDanmakuStrokeWidth = floatPreferencesKey("ddsw")
 
     // ===== 播放器 - 字幕 =====
     val defaultSubtitleFontSize = intPreferencesKey("dsfs")
@@ -91,6 +94,7 @@ internal object PrefKeys {
     val skipHelperEnabled = booleanPreferencesKey("skip_helper_enabled")
     val skipHelperServer = stringPreferencesKey("skip_helper_server")
     val skipHelperCategories = stringPreferencesKey("skip_helper_categories")
+    val skipHelperPgcType = intPreferencesKey("skip_pgc_type")
     val skipHelperLimitSeconds = intPreferencesKey("skip_helper_limit_seconds")
 
     // ===== 内容过滤（本地规则：推荐流 + 弹幕） =====

@@ -1,5 +1,12 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+
 package dev.frost819.newbv.app.ui.navigation
 
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -32,6 +39,12 @@ import dev.frost819.newbv.app.ui.screen.user.followScreen
 import dev.frost819.newbv.app.ui.screen.user.userSpaceScreen
 import dev.frost819.newbv.app.ui.screen.user.userSwitchScreen
 import dev.frost819.newbv.core.log.Loggers
+
+/** 焦点触发的 bringIntoView 使用瞬时滚动，不再播放 ~200ms 的平滑滚动动画。 */
+@OptIn(ExperimentalFoundationApi::class)
+private object SnapBringIntoViewSpec : BringIntoViewSpec {
+    override val scrollAnimationSpec: AnimationSpec<Float> get() = snap()
+}
 
 /**
  * 应用 Navigation 宿主。
@@ -84,7 +97,13 @@ fun AppNavHost(
                     )
                 },
         ) {
-            CompositionLocalProvider(LocalFocusStyle provides focusStyle) {
+            CompositionLocalProvider(
+                LocalFocusStyle provides focusStyle,
+                // 焦点进入列表视口外的条目时，默认的平滑滚动会持续 ~200ms（实测单次方向键
+                // 触发 7-8 个整屏重录帧，每帧 70-90ms，即"按一下卡半秒"）。改为瞬时定位：
+                // 遥控器场景直接跳到该条目更跟手，且只重录一帧。
+                LocalBringIntoViewSpec provides SnapBringIntoViewSpec,
+            ) {
                 NavHost(
                     navController = navController,
                     startDestination = startDestination,

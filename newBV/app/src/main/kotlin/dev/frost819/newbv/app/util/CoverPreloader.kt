@@ -4,6 +4,7 @@ import android.content.Context
 import coil3.SingletonImageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.crossfade
 
 /**
  * Hero 封面预热：把接下来可能展示的封面提前解码进 Coil 内存缓存。
@@ -40,6 +41,7 @@ object CoverPreloader {
                 .data(url)
                 .size(width, height)
                 .memoryCachePolicy(CachePolicy.ENABLED)
+                .crossfade(false)
                 .build()
         SingletonImageLoader.get(context).enqueue(request)
     }

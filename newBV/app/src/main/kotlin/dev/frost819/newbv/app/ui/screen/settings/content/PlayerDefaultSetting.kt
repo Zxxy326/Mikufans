@@ -20,6 +20,9 @@ private val DANMAKU_SCALE_OPTIONS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 
 private val DANMAKU_OPACITY_OPTIONS = listOf(0.3f, 0.4f, 0.5f, 0.6f, 0.7f, 0.8f, 0.9f, 1f)
 private val DANMAKU_SPEED_OPTIONS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f, 3f)
 private val DANMAKU_AREA_OPTIONS = listOf(0.25f, 0.5f, 0.75f, 1f)
+private val DANMAKU_LINE_HEIGHT_OPTIONS = listOf(0.8f, 1f, 1.2f, 1.4f, 1.6f, 1.8f, 2f)
+private val DANMAKU_FONT_WEIGHT_OPTIONS = listOf(400f, 700f, 900f)
+private val DANMAKU_STROKE_WIDTH_OPTIONS = listOf(0f, 1.5f, 3f, 4.5f, 6f)
 private val AI_LEVEL_OPTIONS = listOf(0f, 1f, 3f, 5f, 7f, 10f)
 private val SUBTITLE_SIZE_OPTIONS = listOf(12f, 16f, 20f, 24f, 28f, 32f, 40f, 48f)
 private val SUBTITLE_OPACITY_OPTIONS = listOf(0f, 0.2f, 0.4f, 0.6f, 0.8f, 1f)
@@ -28,6 +31,14 @@ private val SUBTITLE_PADDING_OPTIONS = listOf(0f, 6f, 12f, 18f, 24f, 36f, 48f)
 private fun percent(value: Float) = "${Math.round(value * 100)}%"
 private fun times(value: Float) = "${String.format("%.2f", value)}x"
 private fun plain(value: Float) = "${value.toInt()}"
+private fun lineHeightLabel(value: Float) = "${String.format("%.2f", value)}x"
+private fun fontWeightLabel(weight: Int) =
+    when {
+        weight >= 800 -> "特粗"
+        weight >= 600 -> "加粗"
+        else -> "正常"
+    }
+private fun strokeLabel(width: Float) = if (width <= 0.01f) "无" else "${String.format("%.1f", width)}"
 
 /**
  * 弹幕与字幕默认设置。
@@ -41,6 +52,9 @@ fun PlayerDefaultSetting(modifier: Modifier = Modifier) {
     var danmakuOpacity by remember { mutableFloatStateOf(Prefs.defaultDanmakuOpacity) }
     var danmakuSpeed by remember { mutableFloatStateOf(Prefs.defaultDanmakuSpeedFactor) }
     var danmakuArea by remember { mutableFloatStateOf(Prefs.defaultDanmakuArea) }
+    var danmakuLineHeight by remember { mutableFloatStateOf(Prefs.defaultDanmakuLineHeight) }
+    var danmakuFontWeight by remember { mutableFloatStateOf(Prefs.defaultDanmakuFontWeight.toFloat()) }
+    var danmakuStrokeWidth by remember { mutableFloatStateOf(Prefs.defaultDanmakuStrokeWidth) }
     var danmakuMask by remember { mutableStateOf(Prefs.defaultDanmakuMask) }
     var aiCloudLevel by remember { mutableFloatStateOf(Prefs.defaultDanmakuAiCloudLevel.toFloat()) }
     var subtitleFontSize by remember { mutableFloatStateOf(Prefs.defaultSubtitleFontSize.toFloat()) }
@@ -70,6 +84,21 @@ fun PlayerDefaultSetting(modifier: Modifier = Modifier) {
             title = "弹幕显示区域",
             supportText = "当前：${percent(danmakuArea)}",
             onClick = { dialog = DialogKey.DanmakuArea },
+        )
+        SettingListItem(
+            title = "弹幕行高",
+            supportText = "当前：${lineHeightLabel(danmakuLineHeight)}",
+            onClick = { dialog = DialogKey.DanmakuLineHeight },
+        )
+        SettingListItem(
+            title = "弹幕字重",
+            supportText = "当前：${fontWeightLabel(danmakuFontWeight.toInt())}",
+            onClick = { dialog = DialogKey.DanmakuFontWeight },
+        )
+        SettingListItem(
+            title = "弹幕描边",
+            supportText = "当前：${strokeLabel(danmakuStrokeWidth)}",
+            onClick = { dialog = DialogKey.DanmakuStrokeWidth },
         )
         SettingSwitchListItem(
             title = "防遮挡蒙版",
@@ -155,6 +184,36 @@ fun PlayerDefaultSetting(modifier: Modifier = Modifier) {
                 title = "AI 云屏蔽等级",
             )
 
+        DialogKey.DanmakuLineHeight ->
+            ValueOptionDialog(
+                options = DANMAKU_LINE_HEIGHT_OPTIONS,
+                selected = danmakuLineHeight,
+                onDismiss = { dialog = null },
+                onSelect = { danmakuLineHeight = it; Prefs.defaultDanmakuLineHeight = it },
+                getDisplayName = { lineHeightLabel(it) },
+                title = "弹幕行高",
+            )
+
+        DialogKey.DanmakuFontWeight ->
+            ValueOptionDialog(
+                options = DANMAKU_FONT_WEIGHT_OPTIONS,
+                selected = danmakuFontWeight,
+                onDismiss = { dialog = null },
+                onSelect = { danmakuFontWeight = it; Prefs.defaultDanmakuFontWeight = it.toInt() },
+                getDisplayName = { fontWeightLabel(it.toInt()) },
+                title = "弹幕字重",
+            )
+
+        DialogKey.DanmakuStrokeWidth ->
+            ValueOptionDialog(
+                options = DANMAKU_STROKE_WIDTH_OPTIONS,
+                selected = danmakuStrokeWidth,
+                onDismiss = { dialog = null },
+                onSelect = { danmakuStrokeWidth = it; Prefs.defaultDanmakuStrokeWidth = it },
+                getDisplayName = { strokeLabel(it) },
+                title = "弹幕描边",
+            )
+
         DialogKey.SubtitleSize ->
             ValueOptionDialog(
                 options = SUBTITLE_SIZE_OPTIONS,
@@ -203,6 +262,9 @@ private enum class DialogKey {
     DanmakuOpacity,
     DanmakuSpeed,
     DanmakuArea,
+    DanmakuLineHeight,
+    DanmakuFontWeight,
+    DanmakuStrokeWidth,
     AiLevel,
     SubtitleSize,
     SubtitleOpacity,

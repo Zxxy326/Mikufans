@@ -71,6 +71,13 @@ object ContentFilter {
         return if (rules.isEmpty) false else matchesText(rules, content)
     }
 
+    /** 指定 UID 是否在屏蔽 UP 名单里（用户搜索结果只有 UID，没有标题）。 */
+    fun blockUp(mid: Long): Boolean {
+        if (mid == 0L) return false
+        val rules = current()
+        return rules.mids.isNotEmpty() && mid in rules.mids
+    }
+
     private fun matchesText(
         rules: Snapshot,
         text: String,

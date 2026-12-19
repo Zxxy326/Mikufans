@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -66,6 +67,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import coil3.request.crossfade
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.focusSaverItem
 import dev.frost819.newbv.app.ui.glass.GlassTheme
@@ -85,6 +87,7 @@ import dev.frost819.newbv.app.viewmodel.home.HomeViewModel
 import dev.frost819.newbv.biliapi.entity.ugc.UgcItem
 import dev.frost819.newbv.core.focus.touchClickable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import dev.frost819.newbv.app.ui.hugeicons.HugeIcons
@@ -114,7 +117,9 @@ fun RecommendScreen(
     val state by viewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
     val watchLaterViewModel: WatchLaterViewModel = hiltViewModel()
-    var focusedIndex by remember { mutableIntStateOf(0) }
+    // 用 State 对象而不是委托 var：焦点变化只通过 snapshotFlow/derivedStateOf 读取，
+    // 不让最外层 RecommendScreen 的组合作用域订阅它（否则每移一次焦点整页重组）。
+    val focusedIndex = remember { mutableIntStateOf(0) }
     // 本地记录已加入稍后再看的视频，让按钮能显示正确状态并支持再次点击移除。
     val watchLaterAdded = remember { mutableStateSetOf<Long>() }
     var pendingWatchLater by remember { mutableStateOf<Long?>(null) }
@@ -157,7 +162,8 @@ fun RecommendScreen(
     val heroItemState =
         remember(state.recommendItems) {
             derivedStateOf {
-                state.recommendItems.getOrNull(focusedIndex) ?: state.recommendItems.firstOrNull()
+                state.recommendItems.getOrNull(focusedIndex.intValue)
+                    ?: state.recommendItems.firstOrNull()
             }
         }
 
@@ -169,19 +175,25 @@ fun RecommendScreen(
     // 120ms 去抖：快速连按时不为每个途经项都发起解码，只认真停在某一项时的那个。
     val context = LocalContext.current
     val heroCover = remember(context) { heroCoverSize(context) }
-    LaunchedEffect(focusedIndex, state.recommendItems) {
-        val items = state.recommendItems
-        if (items.size <= 1) return@LaunchedEffect
-        delay(120)
-        val (coverWidth, coverHeight) = heroCover
-        for (offset in intArrayOf(1, -1)) {
-            CoverPreloader.preload(
-                context = context,
-                url = items.getOrNull(focusedIndex + offset)?.cover,
-                width = coverWidth,
-                height = coverHeight,
-            )
-        }
+    // 用 snapshotFlow 观察焦点索引，而不是把 focusedIndex 放进 LaunchedEffect 的 key：
+    // 后者会在每次焦点变化时重启最外层组合作用域，导致整页（含底部卡片行）重组。
+    val latestItems = rememberUpdatedState(state.recommendItems)
+    LaunchedEffect(Unit) {
+        snapshotFlow { focusedIndex.intValue to latestItems.value }
+            .distinctUntilChanged()
+            .collectLatest { (index, items) ->
+                if (items.size <= 1) return@collectLatest
+                delay(120)
+                val (coverWidth, coverHeight) = heroCover
+                for (offset in intArrayOf(1, -1)) {
+                    CoverPreloader.preload(
+                        context = context,
+                        url = items.getOrNull(index + offset)?.cover,
+                        width = coverWidth,
+                        height = coverHeight,
+                    )
+                }
+            }
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -250,7 +262,7 @@ fun RecommendScreen(
                         modifier =
                             Modifier
                                 .focusSaverItem(focusSaver, "rcmd_$index")
-                                .onFocusChanged { if (it.isFocused) focusedIndex = index },
+                                .onFocusChanged { if (it.isFocused) focusedIndex.intValue = index },
                         item = item,
                         onClick = {
                             navController.navigateFromVideoCard(item.toVideoCardData())
@@ -303,6 +315,9 @@ private fun HeroBackdrop(
                     .Builder(context)
                     .data(it)
                     .size(coverSize.first, coverSize.second)
+                    // 显式关闭：全局 ImageLoader 虽已 crossfade(false)，但 Hero 每次焦点
+                    // 移动都会换图，若请求层仍默认淡入，会连续 200ms 每帧重录整屏。
+                    .crossfade(false)
                     .build()
             }
         }

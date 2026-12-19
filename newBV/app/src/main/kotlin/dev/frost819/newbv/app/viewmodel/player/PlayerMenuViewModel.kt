@@ -109,6 +109,9 @@ enum class VideoPlayerDanmakuMenuItem(
     Opacity("不透明度"),
     SpeedFactor("速度"),
     Area("区域"),
+    LineHeight("行高"),
+    FontWeight("字重"),
+    StrokeWidth("描边"),
     Mask("防遮挡"),
 }
 

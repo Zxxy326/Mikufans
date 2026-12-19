@@ -472,8 +472,10 @@ class PlayerViewModel
         /**
          * 空降助手：cid 与 bvid 就绪后拉取众包片段。
          *
-         * 只在 UGC 上生效：番剧的分集与 bvid 并非一一对应，众包片段基本不覆盖，
-         * 强行套用容易跳到错误位置。开关关闭时不发起任何网络请求。
+         * 番剧（PGC）走独立的统一策略（对应 PiliPlus 的 `pgcSkipType`）：
+         * 番剧分集与 bvid 不严格一一对应，众包覆盖不稳定，因此不按类别细分、
+         * 所有片段统一套用一个策略；该策略为「禁用」时不在番剧里发起请求。
+         * 开关关闭时不发起任何网络请求。
          *
          * 用 [collectLatest]：切集瞬间取消上一次请求，且响应回来时再比对 cid，
          * 避免把上一集的片段套到当前视频上。
@@ -494,14 +496,25 @@ class PlayerViewModel
                             skipBypassSegment = null
                             // 切集/关开关时先清掉旧标记，避免新视频进度条上残留上一集的片段
                             _skipMarks.value = emptyList()
-                            if (!Prefs.skipHelperEnabled || isPgc || cid <= 0L || bvid.isEmpty()) {
+                            if (!Prefs.skipHelperEnabled || cid <= 0L || bvid.isEmpty()) {
                                 return@collectLatest
                             }
-                            val policies = SkipPolicies.parse(Prefs.skipHelperCategories)
+                            val pgcType =
+                                SkipType.entries.getOrElse(Prefs.skipHelperPgcType) { SkipType.SkipOnce }
+                            if (isPgc && pgcType == SkipType.Disable) {
+                                return@collectLatest
+                            }
+                            val policies =
+                                if (isPgc) emptyMap() else SkipPolicies.parse(Prefs.skipHelperCategories)
                             val fetched = SponsorBlockApi.fetchSegments(Prefs.skipHelperServer, bvid, cid)
                             if (skipSegmentsCid != cid) return@collectLatest
                             fetched.forEach { segment ->
-                                val policy = SkipPolicies.policyOf(segment.category, policies)
+                                val policy =
+                                    if (isPgc) {
+                                        pgcType
+                                    } else {
+                                        SkipPolicies.policyOf(segment.category, policies)
+                                    }
                                 if (policy != SkipType.Disable) {
                                     skipSegments += ActiveSkipSegment(segment, policy)
                                 }
@@ -520,7 +533,7 @@ class PlayerViewModel
                             // 排障时只能靠这行（server/bvid/cid 一并记下，便于复现）。
                             logger.info {
                                 "skip-helper: loaded ${skipSegments.size}/${fetched.size} segment(s) " +
-                                    "cid=$cid bvid=$bvid server=${Prefs.skipHelperServer}"
+                                    "cid=$cid bvid=$bvid pgc=$isPgc server=${Prefs.skipHelperServer}"
                             }
                             // 从历史进度续播时可能一进来就落在片段内，立即判定一次
                             checkSkipSegments(videoPlayer?.currentPosition ?: 0L)

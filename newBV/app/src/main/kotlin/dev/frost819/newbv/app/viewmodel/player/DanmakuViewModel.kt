@@ -105,6 +105,9 @@ class DanmakuViewModel
                     blockRepeatEnabled = Prefs.defaultDanmakuBlockRepeatEnabled,
                     blockByUserFilterEnabled = Prefs.defaultDanmakuBlockByUserFilterEnabled,
                     aiCloudLevel = Prefs.defaultDanmakuAiCloudLevel,
+                    lineHeight = Prefs.defaultDanmakuLineHeight,
+                    fontWeight = Prefs.defaultDanmakuFontWeight,
+                    strokeWidth = Prefs.defaultDanmakuStrokeWidth,
                 ),
             )
         val danmakuState = _danmakuState.asStateFlow()
@@ -670,6 +673,24 @@ class DanmakuViewModel
                         loadDanmakuMask()
                     }
                 }
+
+                is DanmakuSettingAction.SetLineHeight -> {
+                    danmakuConfig = danmakuConfig.copy(lineHeightScale = new.lineHeight)
+                    danmakuPlayer?.updateConfig(danmakuConfig)
+                    Prefs.defaultDanmakuLineHeight = new.lineHeight
+                }
+
+                is DanmakuSettingAction.SetFontWeight -> {
+                    danmakuConfig = danmakuConfig.copy(fontWeight = new.fontWeight, bold = new.fontWeight >= 700)
+                    danmakuPlayer?.updateConfig(danmakuConfig)
+                    Prefs.defaultDanmakuFontWeight = new.fontWeight
+                }
+
+                is DanmakuSettingAction.SetStrokeWidth -> {
+                    danmakuConfig = danmakuConfig.copy(strokeWidth = new.strokeWidth)
+                    danmakuPlayer?.updateConfig(danmakuConfig)
+                    Prefs.defaultDanmakuStrokeWidth = new.strokeWidth
+                }
             }
         }
 
@@ -686,6 +707,9 @@ class DanmakuViewModel
                 is DanmakuSettingAction.SetBlockRepeatEnabled -> state.copy(blockRepeatEnabled = enabled)
                 is DanmakuSettingAction.SetBlockByUserFilterEnabled -> state.copy(blockByUserFilterEnabled = enabled)
                 is DanmakuSettingAction.SetAiCloudLevel -> state.copy(aiCloudLevel = level)
+                is DanmakuSettingAction.SetLineHeight -> state.copy(lineHeight = lineHeight)
+                is DanmakuSettingAction.SetFontWeight -> state.copy(fontWeight = weight)
+                is DanmakuSettingAction.SetStrokeWidth -> state.copy(strokeWidth = strokeWidth)
             }
 
         /** 初始化构建引擎配置：只在 [init] 时调用一次。 */
@@ -699,6 +723,10 @@ class DanmakuViewModel
                     textSizeScale = state.scale,
                     screenPart = state.area,
                     rollingSpeedFactor = state.speedFactor,
+                    lineHeightScale = state.lineHeight,
+                    fontWeight = state.fontWeight,
+                    bold = state.fontWeight >= 700,
+                    strokeWidth = state.strokeWidth,
                 )
             applyDataFilters(state)
             logger.info {

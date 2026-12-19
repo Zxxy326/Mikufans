@@ -75,9 +75,21 @@ data class DanmakuConfig(
      */
     var alpha: Float = 1f,
     /**
-     * 弹幕是否以粗体渲染
+     * 弹幕是否以粗体渲染（向后兼容保留；字重优先看 [fontWeight]）。
      */
     var bold: Boolean = true,
+    /**
+     * 字重：400 正常 / 700 加粗（默认，与旧 bold 行为一致）/ 900 特粗。
+     */
+    var fontWeight: Int = 700,
+    /**
+     * 行高倍数：对字体度量高度做缩放，用来拉开/收紧弹幕行距（1.0 为默认紧凑）。
+     */
+    var lineHeightScale: Float = 1f,
+    /**
+     * 描边宽度（像素），0 表示不描边。
+     */
+    var strokeWidth: Float = 3f,
     /**
      * 绘图 Bitmap 的密度
      */

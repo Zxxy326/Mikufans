@@ -57,10 +57,21 @@ internal class DanmakuSystem(
 
             val currentConfig = danmakuContext.config
 
-            if (currentConfig.density != config.density ||
-                currentConfig.bold != config.bold
-            ) {
-                Log.w(DanmakuEngine.TAG, "[Config] density from ${currentConfig.density} to ${config.density}")
+            val appearanceChanged =
+                currentConfig.bold != config.bold ||
+                    currentConfig.fontWeight != config.fontWeight ||
+                    currentConfig.strokeWidth != config.strokeWidth
+            val metricsChanged =
+                appearanceChanged || currentConfig.lineHeightScale != config.lineHeightScale
+
+            if (currentConfig.density != config.density || metricsChanged) {
+                Log.w(
+                    DanmakuEngine.TAG,
+                    "[Config] density from ${currentConfig.density} to ${config.density}, " +
+                        "weight ${currentConfig.fontWeight}->${config.fontWeight}, " +
+                        "lineHeight ${currentConfig.lineHeightScale}->${config.lineHeightScale}, " +
+                        "stroke ${currentConfig.strokeWidth}->${config.strokeWidth}",
+                )
                 config.updateMeasure()
                 config.updateRetainer()
                 config.updateLayout()

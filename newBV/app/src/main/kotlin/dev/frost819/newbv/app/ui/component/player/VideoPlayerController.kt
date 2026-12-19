@@ -657,6 +657,9 @@ fun VideoPlayerController(
                 onDanmakuSpeedFactorChange = { onDanmakuSettingChange(DanmakuSettingAction.SetSpeedFactor(it)) },
                 onDanmakuAreaChange = { onDanmakuSettingChange(DanmakuSettingAction.SetArea(it)) },
                 onDanmakuMaskChange = { onDanmakuSettingChange(DanmakuSettingAction.SetMaskEnabled(it)) },
+                onDanmakuLineHeightChange = { onDanmakuSettingChange(DanmakuSettingAction.SetLineHeight(it)) },
+                onDanmakuFontWeightChange = { onDanmakuSettingChange(DanmakuSettingAction.SetFontWeight(it)) },
+                onDanmakuStrokeWidthChange = { onDanmakuSettingChange(DanmakuSettingAction.SetStrokeWidth(it)) },
                 onDanmakuBlockColorfulEnabledChange = {
                     onDanmakuSettingChange(DanmakuSettingAction.SetBlockColorfulEnabled(it))
                 },

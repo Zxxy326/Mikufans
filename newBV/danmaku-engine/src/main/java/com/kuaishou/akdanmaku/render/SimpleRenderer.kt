@@ -83,11 +83,30 @@ open class SimpleRenderer : DanmakuRenderer {
         val textSize = clamp(danmakuItemData.textSize.toFloat(), 12f, 25f) * (displayer.density - 0.6f)
         textPaint.color = danmakuItemData.textColor or Color.argb(255, 0, 0, 0)
         textPaint.textSize = textSize * config.textSizeScale
-        textPaint.typeface = if (config.bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        textPaint.typeface = resolveTypeface(config)
         // update strokePaint
         strokePaint.textSize = textPaint.textSize
         strokePaint.typeface = textPaint.typeface
+        strokePaint.strokeWidth = config.strokeWidth.coerceIn(0f, MAX_STROKE_WIDTH)
         strokePaint.color = if (textPaint.color == DEFAULT_DARK_COLOR) Color.WHITE else Color.BLACK
+    }
+
+    /**
+     * 按字重选字体。
+     *
+     * fontWeight 与旧的 bold 兼容：调用方若只改了 bold，仍按粗体/常规处理；
+     * 否则以 fontWeight 为准（400 常规 / 500-600 加粗 / 700+ 用系统粗体族，
+     * API 28+ 才能创建精确字重的 Typeface）。
+     */
+    private fun resolveTypeface(config: DanmakuConfig): Typeface {
+        val weight =
+            if (config.bold && config.fontWeight == 400) 700 else config.fontWeight
+        return when {
+            weight <= 400 -> Typeface.DEFAULT
+            weight <= 600 -> Typeface.DEFAULT_BOLD
+            android.os.Build.VERSION.SDK_INT >= 28 -> Typeface.create(Typeface.DEFAULT, weight.coerceAtMost(900), false)
+            else -> Typeface.DEFAULT_BOLD
+        }
     }
 
     override fun measure(
@@ -98,7 +117,9 @@ open class SimpleRenderer : DanmakuRenderer {
         updatePaint(item, displayer, config)
         val danmakuItemData = item.data
         val textWidth = textPaint.measureText(danmakuItemData.content)
-        val textHeight = getCacheHeight(textPaint)
+        val baseHeight = getCacheHeight(textPaint)
+        // 行高倍数只拉高容器高度（文字仍贴顶部绘制），用于调节弹幕行距
+        val textHeight = baseHeight * config.lineHeightScale.coerceIn(MIN_LINE_HEIGHT, MAX_LINE_HEIGHT)
         return Size(textWidth.roundToInt() + CANVAS_PADDING, textHeight.roundToInt() + CANVAS_PADDING)
     }
 
@@ -112,7 +133,9 @@ open class SimpleRenderer : DanmakuRenderer {
         val danmakuItemData = item.data
         val x = CANVAS_PADDING * 0.5f
         val y = CANVAS_PADDING * 0.5f - textPaint.ascent()
-        canvas.drawText(danmakuItemData.content, x, y, strokePaint)
+        if (config.strokeWidth > 0f) {
+            canvas.drawText(danmakuItemData.content, x, y, strokePaint)
+        }
         canvas.drawText(danmakuItemData.content, x, y, textPaint)
         if (danmakuItemData.danmakuStyle == DanmakuItemData.DANMAKU_STYLE_SELF_SEND) {
             canvas.drawRect(0f, 0f, canvas.width.toFloat(), canvas.height.toFloat(), borderPaint)
@@ -123,15 +146,19 @@ open class SimpleRenderer : DanmakuRenderer {
         private val DEFAULT_DARK_COLOR: Int = Color.argb(255, 0x22, 0x22, 0x22)
 
         private const val CANVAS_PADDING: Int = 6
+        private const val MIN_LINE_HEIGHT = 0.8f
+        private const val MAX_LINE_HEIGHT = 2.0f
+        private const val MAX_STROKE_WIDTH = 8f
 
-        private val sTextHeightCache: MutableMap<Float, Float> = HashMap()
+        private val sTextHeightCache: MutableMap<Long, Float> = HashMap()
 
         private fun getCacheHeight(paint: Paint): Float {
             val textSize = paint.textSize
-            return sTextHeightCache[textSize] ?: let {
+            val key = textSize.toRawBits().toLong() * 31 + (paint.typeface?.hashCode() ?: 0)
+            return sTextHeightCache[key] ?: let {
                 val fontMetrics = paint.fontMetrics
                 val textHeight = fontMetrics.descent - fontMetrics.ascent + fontMetrics.leading
-                sTextHeightCache[textSize] = textHeight
+                sTextHeightCache[key] = textHeight
                 textHeight
             }
         }

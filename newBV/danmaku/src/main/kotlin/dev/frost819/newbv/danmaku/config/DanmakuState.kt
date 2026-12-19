@@ -42,6 +42,12 @@ data class DanmakuState(
      * UI 五档「关闭/弱/中/强/极强」只是 [AI_LEVEL_PRESETS] 的预设映射，见菜单实现。
      */
     val aiCloudLevel: Int = 0,
+    /** 行高倍数（1.0 为默认紧凑行距，范围 0.8–2.0）。 */
+    val lineHeight: Float = 1.0f,
+    /** 字重：400 正常 / 700 加粗 / 900 特粗。 */
+    val fontWeight: Int = 700,
+    /** 描边宽度（像素，0 为不描边）。 */
+    val strokeWidth: Float = 3f,
     /** 已加载的账号云端屏蔽规则数（关键词+正则+用户合计），0 表示未加载或无规则。 */
     val userFilterRuleCount: Int = 0,
 ) {

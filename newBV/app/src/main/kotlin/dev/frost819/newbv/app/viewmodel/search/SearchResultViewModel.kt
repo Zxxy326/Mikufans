@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.frost819.newbv.app.data.filter.ContentFilter
 import dev.frost819.newbv.app.ui.state.search.SearchResultItem
 import dev.frost819.newbv.app.ui.state.search.SearchResultUiState
 import dev.frost819.newbv.app.ui.state.search.TypedSearchResult
@@ -72,7 +73,21 @@ class SearchResultViewModel
 
             /** 退避基数：300ms、600ms。 */
             private const val RETRY_BASE_DELAY_MS = 300L
+
+            /** 整页被本地过滤时最多连续自动补翻的页数。 */
+            private const val AUTO_SKIP_MAX_PAGES = 5
         }
+
+        /** 各类型已连续自动补翻的页数（拿到非空过滤结果或重新搜索时清零）。 */
+        private val autoSkipPages = mutableMapOf<SearchType, Int>()
+
+        private fun isBlockedResult(item: SearchResultItem): Boolean =
+            when (item) {
+                is SearchResultItem.VideoItem -> ContentFilter.blockTitle(item.video.title, item.video.mid)
+                is SearchResultItem.PgcItem -> ContentFilter.blockTitle(item.pgc.title)
+                is SearchResultItem.UserItem -> ContentFilter.blockUp(item.user.mid)
+                is SearchResultItem.LiveRoomItem -> ContentFilter.blockTitle(item.room.title, item.room.uid)
+            }
 
         private val _uiState = MutableStateFlow(SearchResultUiState(activeType = initialType))
         val uiState = _uiState.asStateFlow()
@@ -89,6 +104,7 @@ class SearchResultViewModel
          * 重置所有分页和结果，对 4 种类型并行加载第一页。
          */
         fun search(keyword: String) {
+            autoSkipPages.clear()
             _uiState.update {
                 it.copy(
                     keyword = keyword,
@@ -138,7 +154,7 @@ class SearchResultViewModel
                         preferApiType = if (Prefs.apiType == DataApiType.App) ApiType.App else ApiType.Web,
                     )
                 }.onSuccess { searchResult ->
-                    val newItems =
+                    val rawNewItems =
                         when (type) {
                             SearchType.Video -> searchResult.videos.map { SearchResultItem.VideoItem(it) }
                             SearchType.MediaBangumi, SearchType.MediaFt ->
@@ -150,30 +166,36 @@ class SearchResultViewModel
                             SearchType.BiliUser -> searchResult.users.map { SearchResultItem.UserItem(it) }
                             SearchType.LiveRoom -> searchResult.liveRooms.map { SearchResultItem.LiveRoomItem(it) }
                         }
+                    // 本地内容过滤：与推荐流/相关推荐/弹幕共用同一套规则（关键词/正则/屏蔽 UP）
+                    val newItems = rawNewItems.filterNot { isBlockedResult(it) }
+                    val filteredCount = rawNewItems.size - newItems.size
+                    if (filteredCount > 0) {
+                        logger.info { "Filtered $filteredCount search item(s): type=$type" }
+                    }
+                    val existingIds =
+                        result.items
+                            .mapNotNull { item ->
+                                when (item) {
+                                    is SearchResultItem.VideoItem -> "v_${item.video.aid}"
+                                    is SearchResultItem.PgcItem -> "p_${item.pgc.seasonId}"
+                                    is SearchResultItem.UserItem -> "u_${item.user.mid}"
+                                    is SearchResultItem.LiveRoomItem -> "l_${item.room.roomId}"
+                                }
+                            }.toSet()
+                    fun keyOf(item: SearchResultItem): String =
+                        when (item) {
+                            is SearchResultItem.VideoItem -> "v_${item.video.aid}"
+                            is SearchResultItem.PgcItem -> "p_${item.pgc.seasonId}"
+                            is SearchResultItem.UserItem -> "u_${item.user.mid}"
+                            is SearchResultItem.LiveRoomItem -> "l_${item.room.roomId}"
+                        }
+                    val dedupedRaw = rawNewItems.filter { keyOf(it) !in existingIds }
+                    val dedupedNewItems = newItems.filter { keyOf(it) !in existingIds }
+                    // hasMore 由 Repository 根据 API 返回的 numPages 判断。
+                    // 注意用「过滤前」的原始新条目判断：整页都被本地规则滤掉时仍需继续翻页，
+                    // 否则用户会看到空结果且无法滚动加载下一页。
+                    val hasMore = searchResult.hasMore && dedupedRaw.isNotEmpty()
                     updateResult(type) {
-                        val existingIds =
-                            it.items
-                                .mapNotNull { item ->
-                                    when (item) {
-                                        is SearchResultItem.VideoItem -> "v_${item.video.aid}"
-                                        is SearchResultItem.PgcItem -> "p_${item.pgc.seasonId}"
-                                        is SearchResultItem.UserItem -> "u_${item.user.mid}"
-                                        is SearchResultItem.LiveRoomItem -> "l_${item.room.roomId}"
-                                    }
-                                }.toSet()
-                        val dedupedNewItems =
-                            newItems.filter { item ->
-                                val key =
-                                    when (item) {
-                                        is SearchResultItem.VideoItem -> "v_${item.video.aid}"
-                                        is SearchResultItem.PgcItem -> "p_${item.pgc.seasonId}"
-                                        is SearchResultItem.UserItem -> "u_${item.user.mid}"
-                                        is SearchResultItem.LiveRoomItem -> "l_${item.room.roomId}"
-                                    }
-                                key !in existingIds
-                            }
-                        // hasMore 由 Repository 根据 API 返回的 numPages 判断
-                        val hasMore = searchResult.hasMore && dedupedNewItems.isNotEmpty()
                         it.copy(
                             items = it.items + dedupedNewItems,
                             page = searchResult.page,
@@ -184,6 +206,18 @@ class SearchResultViewModel
                     }
                     logger.info {
                         "Loaded search result: type=$type, new=${newItems.size}, total=${result.items.size + newItems.size}"
+                    }
+                    // 首页整页被过滤：自动补翻下一页（最多连续 AUTO_SKIP_MAX_PAGES 页，防止无限翻页）
+                    if (dedupedNewItems.isEmpty() && dedupedRaw.isNotEmpty() && hasMore) {
+                        val skipped = autoSkipPages.getOrDefault(type, 0) + 1
+                        if (skipped <= AUTO_SKIP_MAX_PAGES) {
+                            autoSkipPages[type] = skipped
+                            loadMore(type)
+                        } else {
+                            autoSkipPages[type] = 0
+                        }
+                    } else {
+                        autoSkipPages[type] = 0
                     }
                 }.onFailure { e ->
                     if (e is CancellationException && e !is TimeoutCancellationException) {

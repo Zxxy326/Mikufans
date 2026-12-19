@@ -44,12 +44,18 @@ fun DanmakuMenuList(
     currentSpeedFactor: Float,
     currentArea: Float,
     currentMaskEnabled: Boolean,
+    currentLineHeight: Float = 1.0f,
+    currentFontWeight: Int = 700,
+    currentStrokeWidth: Float = 3f,
     onDanmakuSwitchChange: (List<DanmakuType>) -> Unit,
     onDanmakuSizeChange: (Float) -> Unit,
     onDanmakuOpacityChange: (Float) -> Unit,
     onDanmakuSpeedFactorChange: (Float) -> Unit,
     onDanmakuAreaChange: (Float) -> Unit,
     onDanmakuMaskChange: (Boolean) -> Unit,
+    onDanmakuLineHeightChange: (Float) -> Unit = {},
+    onDanmakuFontWeightChange: (Int) -> Unit = {},
+    onDanmakuStrokeWidthChange: (Float) -> Unit = {},
     onFocusStateChange: (MenuFocusState) -> Unit,
 ) {
     PlayerThreeLevelMenu(
@@ -138,9 +144,48 @@ fun DanmakuMenuList(
                     onSelectedChanged = { onDanmakuMaskChange(it == 1) },
                     onFocusBackToParent = backToMenu,
                 )
+
+            VideoPlayerDanmakuMenuItem.LineHeight ->
+                StepLessMenuItem(
+                    modifier = itemModifier,
+                    value = currentLineHeight,
+                    step = 0.05f,
+                    range = 0.8f..2f,
+                    text = "${String.format("%.2f", currentLineHeight)}x",
+                    onValueChange = onDanmakuLineHeightChange,
+                    onFocusBackToParent = backToMenu,
+                )
+
+            VideoPlayerDanmakuMenuItem.FontWeight ->
+                RadioMenuList(
+                    modifier = itemModifier,
+                    items = listOf("正常", "加粗", "特粗"),
+                    selected =
+                        when {
+                            currentFontWeight >= 800 -> 2
+                            currentFontWeight >= 600 -> 1
+                            else -> 0
+                        },
+                    onSelectedChanged = { onDanmakuFontWeightChange(FONT_WEIGHT_VALUES[it]) },
+                    onFocusBackToParent = backToMenu,
+                )
+
+            VideoPlayerDanmakuMenuItem.StrokeWidth ->
+                StepLessMenuItem(
+                    modifier = itemModifier,
+                    value = currentStrokeWidth,
+                    step = 0.5f,
+                    range = 0f..8f,
+                    text = if (currentStrokeWidth <= 0.01f) "无" else "${String.format("%.1f", currentStrokeWidth)}",
+                    onValueChange = onDanmakuStrokeWidthChange,
+                    onFocusBackToParent = backToMenu,
+                )
         }
     }
 }
+
+/** 字重选项：正常 / 加粗 / 特粗。 */
+private val FONT_WEIGHT_VALUES = intArrayOf(400, 700, 900)
 
 /**
  * 弹幕屏蔽设置面板：二级为屏蔽项列表，三级为各项的开关/等级选择。
